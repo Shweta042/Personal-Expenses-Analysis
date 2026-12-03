@@ -1,0 +1,550 @@
+{
+  "name": "Personal Expense Dashboard 2025",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "en-US",
+    "sourceQueryCulture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"SourceMode\", \"ExcelPath\", \"SQLServer\", \"SQLDatabase\", \"DimCategory\", \"Expenses\", \"Income\", \"Savings\", \"DimMonth\"]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "DimCategory",
+        "description": "Expense category lookup; one unique category ID and name per row.",
+        "lineageTag": "41c81710-7d95-5636-b5da-d60565e1b8b5",
+        "columns": [
+          {
+            "name": "CategoryID",
+            "dataType": "int64",
+            "sourceColumn": "CategoryID",
+            "summarizeBy": "none",
+            "lineageTag": "34852736-af12-50cd-99ec-f85ebec00d42",
+            "formatString": "0",
+            "isHidden": true,
+            "isKey": true
+          },
+          {
+            "name": "Category",
+            "dataType": "string",
+            "sourceColumn": "Category",
+            "summarizeBy": "none",
+            "lineageTag": "64b5a3e6-75e9-5304-aedd-d6f5dbfaa64f"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimCategory",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    SampleCsv = Csv.Document(Binary.FromText(\"Q2F0ZWdvcnlJRCxDYXRlZ29yeQoxLEhvdXNpbmcKMixHcm9jZXJpZXMKMyxUcmFuc3BvcnQKNCxVdGlsaXRpZXMKNSxIZWFsdGhjYXJlCjYsRGluaW5nIE91dAo3LFNob3BwaW5nCjgsTGVpc3VyZQo=\", BinaryEncoding.Base64), [Delimiter=\",\", Columns=2, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Sample = Table.PromoteHeaders(SampleCsv, [PromoteAllScalars=true]),",
+                "    Source = if SourceMode = \"Sample\" then Sample",
+                "        else if SourceMode = \"Excel\" then Excel.Workbook(File.Contents(ExcelPath), null, true){[Item=\"Categories\", Kind=\"Table\"]}[Data]",
+                "        else if SourceMode = \"SQLServer\" then Sql.Database(SQLServer, SQLDatabase){[Schema=\"dbo\", Item=\"vw_Categories\"]}[Data]",
+                "        else error \"SourceMode must be Sample, Excel, or SQLServer.\",",
+                "    Selected = Table.SelectColumns(Source, {\"CategoryID\", \"Category\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"CategoryID\", Int64.Type}, {\"Category\", type text}}, \"en-US\"),",
+                "    RequiredValues = if Table.RowCount(Table.SelectRows(Typed, each [CategoryID] = null or [Category] = null or Text.Trim([Category]) = \"\")) > 0 then error \"Categories: ID and category name are required.\" else Typed,",
+                "    Validated = if Table.IsEmpty(RequiredValues) or Table.RowCount(Table.Distinct(RequiredValues, {\"CategoryID\"})) <> Table.RowCount(RequiredValues) or Table.RowCount(Table.Distinct(RequiredValues, {\"Category\"})) <> Table.RowCount(RequiredValues) then error \"Categories: a nonempty list with unique IDs and names is required.\" else RequiredValues",
+                "in",
+                "    Validated"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Expenses",
+        "description": "One positive expense transaction per row. Synthetic 2025 household sample; all amounts in INR. PaymentMethod records UPI, Credit Card, Debit Card or Cash.",
+        "lineageTag": "db0ba5b3-0b24-50a9-81af-e773fbf4ebf1",
+        "columns": [
+          {
+            "name": "ExpenseID",
+            "dataType": "string",
+            "sourceColumn": "ExpenseID",
+            "summarizeBy": "none",
+            "lineageTag": "3cd2fbac-f13a-5017-8cea-56faca5864c5",
+            "isHidden": true
+          },
+          {
+            "name": "ExpenseDate",
+            "dataType": "dateTime",
+            "sourceColumn": "ExpenseDate",
+            "summarizeBy": "none",
+            "lineageTag": "b9653add-58a0-5991-9745-d30f1a071f09",
+            "formatString": "dd MMM yyyy"
+          },
+          {
+            "name": "CategoryID",
+            "dataType": "int64",
+            "sourceColumn": "CategoryID",
+            "summarizeBy": "none",
+            "lineageTag": "24d13236-e926-59e2-af7e-78149d28612e",
+            "formatString": "0",
+            "isHidden": true
+          },
+          {
+            "name": "AmountINR",
+            "dataType": "decimal",
+            "sourceColumn": "AmountINR",
+            "summarizeBy": "none",
+            "lineageTag": "68712e5a-b382-5a8f-bb11-02e1df26d9a2",
+            "formatString": "\"₹\"0,.0\"K\";\"-₹\"0,.0\"K\";\"₹0K\"",
+            "isHidden": true
+          },
+          {
+            "name": "PaymentMethod",
+            "dataType": "string",
+            "sourceColumn": "PaymentMethod",
+            "summarizeBy": "none",
+            "lineageTag": "40ababfa-99e1-5db2-b8b0-6b61f06409ea"
+          },
+          {
+            "name": "MonthStart",
+            "dataType": "dateTime",
+            "sourceColumn": "MonthStart",
+            "summarizeBy": "none",
+            "isHidden": true,
+            "formatString": "yyyy-MM-dd",
+            "lineageTag": "86499037-4db5-5fbf-b6ab-5b5a9e07f286"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Expenses",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    SampleCsv = Csv.Document(Binary.FromText(\"RXhwZW5zZUlELEV4cGVuc2VEYXRlLENhdGVnb3J5SUQsQW1vdW50SU5SLFBheW1lbnRNZXRob2QKRTAwMDEsMjAyNS0wMS0wMiwyLDU2MyxEZWJpdCBDYXJkCkUwMDAyLDIwMjUtMDEtMDIsMywxODYsVVBJCkUwMDAzLDIwMjUtMDEtMDIsNiwyMDIsVVBJCkUwMDA0LDIwMjUtMDEtMDMsMSwxMDAwMCxVUEkKRTAwMDUsMjAyNS0wMS0wMywzLDE4OCxVUEkKRTAwMDYsMjAyNS0wMS0wNCwzLDE5NCxVUEkKRTAwMDcsMjAyNS0wMS0wNCw2LDIwNCxDcmVkaXQgQ2FyZApFMDAwOCwyMDI1LTAxLTA1LDQsODE1LFVQSQpFMDAwOSwyMDI1LTAxLTA2LDMsMTQzLFVQSQpFMDAxMCwyMDI1LTAxLTA4LDIsOTYwLFVQSQpFMDAxMSwyMDI1LTAxLTA5LDMsMTEwLENhc2gKRTAwMTIsMjAyNS0wMS0wOSw4LDI3MixEZWJpdCBDYXJkCkUwMDEzLDIwMjUtMDEtMTAsMywxNDAsVVBJCkUwMDE0LDIwMjUtMDEtMTAsNiwzODgsQ2FzaApFMDAxNSwyMDI1LTAxLTEyLDQsNTM1LENyZWRpdCBDYXJkCkUwMDE2LDIwMjUtMDEtMTMsMywxNTMsQ2FzaApFMDAxNywyMDI1LTAxLTEzLDgsMzUyLFVQSQpFMDAxOCwyMDI1LTAxLTE0LDIsNjMyLFVQSQpFMDAxOSwyMDI1LTAxLTE1LDgsMjc2LENhc2gKRTAwMjAsMjAyNS0wMS0xNyw1LDcwMCxEZWJpdCBDYXJkCkUwMDIxLDIwMjUtMDEtMTgsNiw0MDgsQ3JlZGl0IENhcmQKRTAwMjIsMjAyNS0wMS0yMCwyLDc0MyxDYXNoCkUwMDIzLDIwMjUtMDEtMjAsNCw0NTAsVVBJCkUwMDI0LDIwMjUtMDEtMjAsNyw3MzgsQ3JlZGl0IENhcmQKRTAwMjUsMjAyNS0wMS0yMyw3LDY2MixDcmVkaXQgQ2FyZApFMDAyNiwyMDI1LTAxLTI1LDMsMTMwLENhc2gKRTAwMjcsMjAyNS0wMS0yNiwyLDkwMixVUEkKRTAwMjgsMjAyNS0wMS0yNiwzLDEyMyxDYXNoCkUwMDI5LDIwMjUtMDEtMjcsNiwxOTgsVVBJCkUwMDMwLDIwMjUtMDEtMzEsMywxMzMsQ2FzaApFMDAzMSwyMDI1LTAyLTAxLDMsMTQyLENhc2gKRTAwMzIsMjAyNS0wMi0wMiwyLDgxOSxVUEkKRTAwMzMsMjAyNS0wMi0wMywxLDEwMDAwLFVQSQpFMDAzNCwyMDI1LTAyLTA1LDQsNjQ5LERlYml0IENhcmQKRTAwMzUsMjAyNS0wMi0wNSw2LDI5NCxDcmVkaXQgQ2FyZApFMDAzNiwyMDI1LTAyLTA3LDMsMTc1LENhc2gKRTAwMzcsMjAyNS0wMi0wOCwyLDg2NCxVUEkKRTAwMzgsMjAyNS0wMi0xMCwzLDE1OCxVUEkKRTAwMzksMjAyNS0wMi0xMSw2LDM0MSxEZWJpdCBDYXJkCkUwMDQwLDIwMjUtMDItMTIsNCw2MzUsRGViaXQgQ2FyZApFMDA0MSwyMDI1LTAyLTEzLDYsMzI1LENyZWRpdCBDYXJkCkUwMDQyLDIwMjUtMDItMTQsMiw4NzEsVVBJCkUwMDQzLDIwMjUtMDItMTQsMywxNTUsQ2FzaApFMDA0NCwyMDI1LTAyLTE0LDYsMjQyLFVQSQpFMDA0NSwyMDI1LTAyLTE3LDcsNzA2LENyZWRpdCBDYXJkCkUwMDQ2LDIwMjUtMDItMTksMywxNzIsQ2FzaApFMDA0NywyMDI1LTAyLTE5LDgsMzA5LFVQSQpFMDA0OCwyMDI1LTAyLTIwLDIsNjgxLERlYml0IENhcmQKRTAwNDksMjAyNS0wMi0yMCwzLDE2NixVUEkKRTAwNTAsMjAyNS0wMi0yMCw0LDUxNixEZWJpdCBDYXJkCkUwMDUxLDIwMjUtMDItMjEsMywxNTYsQ2FzaApFMDA1MiwyMDI1LTAyLTIyLDMsMTcwLFVQSQpFMDA1MywyMDI1LTAyLTIyLDgsMTk1LENyZWRpdCBDYXJkCkUwMDU0LDIwMjUtMDItMjMsMywxNDQsVVBJCkUwMDU1LDIwMjUtMDItMjQsMywxNjIsVVBJCkUwMDU2LDIwMjUtMDItMjQsNiwyOTgsQ2FzaApFMDA1NywyMDI1LTAyLTI1LDgsMjk2LENhc2gKRTAwNTgsMjAyNS0wMi0yNiwyLDc2NSxVUEkKRTAwNTksMjAyNS0wMi0yOCw3LDc5NCxEZWJpdCBDYXJkCkUwMDYwLDIwMjUtMDMtMDIsMiw4NDIsRGViaXQgQ2FyZApFMDA2MSwyMDI1LTAzLTAzLDEsMTAwMDAsVVBJCkUwMDYyLDIwMjUtMDMtMDQsMywxNDUsQ2FzaApFMDA2MywyMDI1LTAzLTA0LDcsNzMwLFVQSQpFMDA2NCwyMDI1LTAzLTA1LDQsNjgwLENyZWRpdCBDYXJkCkUwMDY1LDIwMjUtMDMtMDYsNyw2NzAsQ3JlZGl0IENhcmQKRTAwNjYsMjAyNS0wMy0wNyw4LDI4OSxEZWJpdCBDYXJkCkUwMDY3LDIwMjUtMDMtMDgsMiw2NjQsVVBJCkUwMDY4LDIwMjUtMDMtMDgsMywxNDksVVBJCkUwMDY5LDIwMjUtMDMtMDgsNiwzNTMsQ2FzaApFMDA3MCwyMDI1LTAzLTA5LDMsMTU2LFVQSQpFMDA3MSwyMDI1LTAzLTExLDMsMjAwLFVQSQpFMDA3MiwyMDI1LTAzLTEyLDQsNDYwLENyZWRpdCBDYXJkCkUwMDczLDIwMjUtMDMtMTIsOCwzODMsQ3JlZGl0IENhcmQKRTAwNzQsMjAyNS0wMy0xNCwyLDkxOCxDYXNoCkUwMDc1LDIwMjUtMDMtMTUsMywxNDIsQ2FzaApFMDA3NiwyMDI1LTAzLTE2LDYsNDEzLFVQSQpFMDA3NywyMDI1LTAzLTE3LDMsMTY1LENhc2gKRTAwNzgsMjAyNS0wMy0xNyw1LDE0MDAsRGViaXQgQ2FyZApFMDA3OSwyMDI1LTAzLTE5LDMsMTY5LFVQSQpFMDA4MCwyMDI1LTAzLTIwLDIsNzA4LERlYml0IENhcmQKRTAwODEsMjAyNS0wMy0yMCw0LDc2MCxVUEkKRTAwODIsMjAyNS0wMy0yMSw4LDMyOCxDcmVkaXQgQ2FyZApFMDA4MywyMDI1LTAzLTIzLDMsMTg4LFVQSQpFMDA4NCwyMDI1LTAzLTIzLDYsMjgxLENyZWRpdCBDYXJkCkUwMDg1LDIwMjUtMDMtMjUsNiwyOTQsQ3JlZGl0IENhcmQKRTAwODYsMjAyNS0wMy0yNiwyLDk2OCxVUEkKRTAwODcsMjAyNS0wMy0yNyw2LDI1OSxVUEkKRTAwODgsMjAyNS0wMy0yOSwzLDIzMixDYXNoCkUwMDg5LDIwMjUtMDMtMzEsMywxNTQsVVBJCkUwMDkwLDIwMjUtMDQtMDIsMiw5OTksVVBJCkUwMDkxLDIwMjUtMDQtMDIsMywxMzMsQ2FzaApFMDA5MiwyMDI1LTA0LTAzLDEsMTAwMDAsVVBJCkUwMDkzLDIwMjUtMDQtMDMsOCwzNDAsRGViaXQgQ2FyZApFMDA5NCwyMDI1LTA0LTA1LDMsMTcyLFVQSQpFMDA5NSwyMDI1LTA0LTA1LDQsNzkwLERlYml0IENhcmQKRTAwOTYsMjAyNS0wNC0wNywzLDE4MyxDYXNoCkUwMDk3LDIwMjUtMDQtMDcsNiwzMzcsVVBJCkUwMDk4LDIwMjUtMDQtMDgsMiw4ODEsQ3JlZGl0IENhcmQKRTAwOTksMjAyNS0wNC0wOCwzLDE3NyxVUEkKRTAxMDAsMjAyNS0wNC0wOSwzLDE3OSxVUEkKRTAxMDEsMjAyNS0wNC0wOSw2LDIyMSxDcmVkaXQgQ2FyZApFMDEwMiwyMDI1LTA0LTEyLDQsNjI3LENyZWRpdCBDYXJkCkUwMTAzLDIwMjUtMDQtMTMsNiwyODQsQ3JlZGl0IENhcmQKRTAxMDQsMjAyNS0wNC0xNCwyLDU5NSxDcmVkaXQgQ2FyZApFMDEwNSwyMDI1LTA0LTE1LDMsMTM1LFVQSQpFMDEwNiwyMDI1LTA0LTE2LDYsMzg3LFVQSQpFMDEwNywyMDI1LTA0LTE3LDMsMTcyLFVQSQpFMDEwOCwyMDI1LTA0LTE3LDUsNjAwLENhc2gKRTAxMDksMjAyNS0wNC0yMCwyLDc0MSxVUEkKRTAxMTAsMjAyNS0wNC0yMCwzLDE1NyxVUEkKRTAxMTEsMjAyNS0wNC0yMCw0LDc4MyxDcmVkaXQgQ2FyZApFMDExMiwyMDI1LTA0LTI0LDMsMTQ3LENhc2gKRTAxMTMsMjAyNS0wNC0yNiwyLDk4NCxVUEkKRTAxMTQsMjAyNS0wNC0yNiw2LDI3MSxVUEkKRTAxMTUsMjAyNS0wNC0yNiw3LDEwOTEsRGViaXQgQ2FyZApFMDExNiwyMDI1LTA0LTI4LDMsMTQ1LFVQSQpFMDExNywyMDI1LTA0LTI5LDgsMjQzLENyZWRpdCBDYXJkCkUwMTE4LDIwMjUtMDQtMzAsNyw2MDksVVBJCkUwMTE5LDIwMjUtMDQtMzAsOCwzMTcsRGViaXQgQ2FyZApFMDEyMCwyMDI1LTA1LTAyLDIsMTAzMixVUEkKRTAxMjEsMjAyNS0wNS0wMiw2LDM4NSxVUEkKRTAxMjIsMjAyNS0wNS0wMywxLDEwMDAwLFVQSQpFMDEyMywyMDI1LTA1LTAzLDgsMjgyLFVQSQpFMDEyNCwyMDI1LTA1LTA0LDYsMzU1LENyZWRpdCBDYXJkCkUwMTI1LDIwMjUtMDUtMDUsNCw5NzMsQ3JlZGl0IENhcmQKRTAxMjYsMjAyNS0wNS0wNiw4LDQ5OSxEZWJpdCBDYXJkCkUwMTI3LDIwMjUtMDUtMDcsMywxNTAsVVBJCkUwMTI4LDIwMjUtMDUtMDcsNyw3NDEsQ3JlZGl0IENhcmQKRTAxMjksMjAyNS0wNS0wOCwyLDEwNzQsVVBJCkUwMTMwLDIwMjUtMDUtMTAsMywxMzksQ2FzaApFMDEzMSwyMDI1LTA1LTExLDYsMjc2LENyZWRpdCBDYXJkCkUwMTMyLDIwMjUtMDUtMTIsNCw3NTIsVVBJCkUwMTMzLDIwMjUtMDUtMTQsMiw1NjYsRGViaXQgQ2FyZApFMDEzNCwyMDI1LTA1LTE1LDMsMjM4LFVQSQpFMDEzNSwyMDI1LTA1LTE1LDYsMjU5LFVQSQpFMDEzNiwyMDI1LTA1LTE2LDYsNDI1LERlYml0IENhcmQKRTAxMzcsMjAyNS0wNS0xNywzLDIwNSxVUEkKRTAxMzgsMjAyNS0wNS0xNyw1LDExMDAsRGViaXQgQ2FyZApFMDEzOSwyMDI1LTA1LTIwLDIsMTAxMSxDcmVkaXQgQ2FyZApFMDE0MCwyMDI1LTA1LTIwLDMsMTM5LENhc2gKRTAxNDEsMjAyNS0wNS0yMCw0LDU3NSxVUEkKRTAxNDIsMjAyNS0wNS0yMiw3LDc1OSxDcmVkaXQgQ2FyZApFMDE0MywyMDI1LTA1LTIzLDMsMTUwLENhc2gKRTAxNDQsMjAyNS0wNS0yMyw4LDMxOSxDcmVkaXQgQ2FyZApFMDE0NSwyMDI1LTA1LTI0LDMsMTgxLENhc2gKRTAxNDYsMjAyNS0wNS0yNSwzLDIxMSxVUEkKRTAxNDcsMjAyNS0wNS0yNiwyLDYxNyxDcmVkaXQgQ2FyZApFMDE0OCwyMDI1LTA1LTI3LDMsMjE5LENhc2gKRTAxNDksMjAyNS0wNS0yOCwzLDE2OCxDYXNoCkUwMTUwLDIwMjUtMDYtMDEsNiwzMDgsVVBJCkUwMTUxLDIwMjUtMDYtMDIsMiw5NjcsVVBJCkUwMTUyLDIwMjUtMDYtMDIsOCwzOTYsVVBJCkUwMTUzLDIwMjUtMDYtMDMsMSwxMDAwMCxVUEkKRTAxNTQsMjAyNS0wNi0wNCwzLDEyOSxVUEkKRTAxNTUsMjAyNS0wNi0wNCw3LDU4OSxVUEkKRTAxNTYsMjAyNS0wNi0wNSwzLDEzNyxDYXNoCkUwMTU3LDIwMjUtMDYtMDUsNCw2MjcsQ3JlZGl0IENhcmQKRTAxNTgsMjAyNS0wNi0wNiw2LDM3NyxEZWJpdCBDYXJkCkUwMTU5LDIwMjUtMDYtMDgsMiwxMDU0LENyZWRpdCBDYXJkCkUwMTYwLDIwMjUtMDYtMDksMywxMzYsVVBJCkUwMTYxLDIwMjUtMDYtMTEsNiwzNTMsRGViaXQgQ2FyZApFMDE2MiwyMDI1LTA2LTEyLDMsMTUwLFVQSQpFMDE2MywyMDI1LTA2LTEyLDQsOTU0LERlYml0IENhcmQKRTAxNjQsMjAyNS0wNi0xMywzLDIxMSxDYXNoCkUwMTY1LDIwMjUtMDYtMTQsMiw1ODksQ2FzaApFMDE2NiwyMDI1LTA2LTE2LDMsMTg3LFVQSQpFMDE2NywyMDI1LTA2LTE2LDcsNzExLERlYml0IENhcmQKRTAxNjgsMjAyNS0wNi0xNyw1LDE5MDAsQ3JlZGl0IENhcmQKRTAxNjksMjAyNS0wNi0yMCwyLDc1MixVUEkKRTAxNzAsMjAyNS0wNi0yMCw0LDYxOSxEZWJpdCBDYXJkCkUwMTcxLDIwMjUtMDYtMjAsOCwzMDksVVBJCkUwMTcyLDIwMjUtMDYtMjEsMywyMTksQ2FzaApFMDE3MywyMDI1LTA2LTIxLDYsMjk4LENyZWRpdCBDYXJkCkUwMTc0LDIwMjUtMDYtMjEsOCwyOTUsVVBJCkUwMTc1LDIwMjUtMDYtMjMsMywxMzEsVVBJCkUwMTc2LDIwMjUtMDYtMjQsMywxNDksVVBJCkUwMTc3LDIwMjUtMDYtMjUsNiwzNjQsQ3JlZGl0IENhcmQKRTAxNzgsMjAyNS0wNi0yNiwyLDEwMzgsVVBJCkUwMTc5LDIwMjUtMDYtMzAsMywxNTEsVVBJCkUwMTgwLDIwMjUtMDctMDEsNiwzNjIsQ2FzaApFMDE4MSwyMDI1LTA3LTAyLDIsMTE0NCxEZWJpdCBDYXJkCkUwMTgyLDIwMjUtMDctMDIsOCw1NjgsQ3JlZGl0IENhcmQKRTAxODMsMjAyNS0wNy0wMywxLDEwMDAwLFVQSQpFMDE4NCwyMDI1LTA3LTAzLDcsNTc4LENyZWRpdCBDYXJkCkUwMTg1LDIwMjUtMDctMDUsNCw1ODgsQ3JlZGl0IENhcmQKRTAxODYsMjAyNS0wNy0wNyw4LDYwNyxDcmVkaXQgQ2FyZApFMDE4NywyMDI1LTA3LTA4LDIsNjc1LENyZWRpdCBDYXJkCkUwMTg4LDIwMjUtMDctMDgsMywyMTUsQ2FzaApFMDE4OSwyMDI1LTA3LTEyLDMsMTgyLENhc2gKRTAxOTAsMjAyNS0wNy0xMiw0LDg1NSxEZWJpdCBDYXJkCkUwMTkxLDIwMjUtMDctMTQsMiw5NzUsVVBJCkUwMTkyLDIwMjUtMDctMTUsMywyMzcsQ2FzaApFMDE5MywyMDI1LTA3LTE1LDYsMjc4LENyZWRpdCBDYXJkCkUwMTk0LDIwMjUtMDctMTYsMywxNzgsVVBJCkUwMTk1LDIwMjUtMDctMTcsMywyNDgsQ2FzaApFMDE5NiwyMDI1LTA3LTE4LDMsMTcxLFVQSQpFMDE5NywyMDI1LTA3LTE4LDYsMzEyLFVQSQpFMDE5OCwyMDI1LTA3LTIwLDIsNzIxLFVQSQpFMDE5OSwyMDI1LTA3LTIwLDQsNTU3LERlYml0IENhcmQKRTAyMDAsMjAyNS0wNy0yMSw2LDM1NSxDcmVkaXQgQ2FyZApFMDIwMSwyMDI1LTA3LTIxLDcsODIyLFVQSQpFMDIwMiwyMDI1LTA3LTIyLDMsMTYyLFVQSQpFMDIwMywyMDI1LTA3LTIyLDgsNTY0LERlYml0IENhcmQKRTAyMDQsMjAyNS0wNy0yMyw4LDQ4OCxEZWJpdCBDYXJkCkUwMjA1LDIwMjUtMDctMjQsMywyMDQsVVBJCkUwMjA2LDIwMjUtMDctMjQsOCw2NzMsRGViaXQgQ2FyZApFMDIwNywyMDI1LTA3LTI1LDYsMjkzLENyZWRpdCBDYXJkCkUwMjA4LDIwMjUtMDctMjYsMiw2ODUsQ2FzaApFMDIwOSwyMDI1LTA3LTI4LDMsMTc3LFVQSQpFMDIxMCwyMDI1LTA3LTMxLDMsMTI2LFVQSQpFMDIxMSwyMDI1LTA4LTAyLDIsMTI5OCxEZWJpdCBDYXJkCkUwMjEyLDIwMjUtMDgtMDMsMSwxMDAwMCxVUEkKRTAyMTMsMjAyNS0wOC0wMyw2LDMzOCxDYXNoCkUwMjE0LDIwMjUtMDgtMDMsNyw4NzcsVVBJCkUwMjE1LDIwMjUtMDgtMDUsMywxMjEsQ2FzaApFMDIxNiwyMDI1LTA4LTA1LDQsNTgzLERlYml0IENhcmQKRTAyMTcsMjAyNS0wOC0wNSw4LDI5OCxVUEkKRTAyMTgsMjAyNS0wOC0wNiwzLDE2MCxDYXNoCkUwMjE5LDIwMjUtMDgtMDcsOCwzNjgsQ2FzaApFMDIyMCwyMDI1LTA4LTA4LDIsNzM5LENyZWRpdCBDYXJkCkUwMjIxLDIwMjUtMDgtMDgsMywyMDIsQ2FzaApFMDIyMiwyMDI1LTA4LTA5LDMsMTkxLENhc2gKRTAyMjMsMjAyNS0wOC0xMCw2LDM4MSxDcmVkaXQgQ2FyZApFMDIyNCwyMDI1LTA4LTExLDMsMjEwLFVQSQpFMDIyNSwyMDI1LTA4LTEyLDQsNjQwLFVQSQpFMDIyNiwyMDI1LTA4LTEzLDMsMTUxLFVQSQpFMDIyNywyMDI1LTA4LTE0LDIsODczLERlYml0IENhcmQKRTAyMjgsMjAyNS0wOC0xNiw3LDkyMyxDcmVkaXQgQ2FyZApFMDIyOSwyMDI1LTA4LTE3LDUsODAwLFVQSQpFMDIzMCwyMDI1LTA4LTE3LDgsNDM0LFVQSQpFMDIzMSwyMDI1LTA4LTE5LDMsMTA2LFVQSQpFMDIzMiwyMDI1LTA4LTIwLDIsODQ1LFVQSQpFMDIzMywyMDI1LTA4LTIwLDQsNzc3LENyZWRpdCBDYXJkCkUwMjM0LDIwMjUtMDgtMjEsMywyMDksQ2FzaApFMDIzNSwyMDI1LTA4LTIxLDYsMjg0LENyZWRpdCBDYXJkCkUwMjM2LDIwMjUtMDgtMjIsMywyMTAsQ2FzaApFMDIzNywyMDI1LTA4LTI2LDIsNzQ1LERlYml0IENhcmQKRTAyMzgsMjAyNS0wOC0yOSw2LDQwOCxVUEkKRTAyMzksMjAyNS0wOC0zMSwzLDE0MCxVUEkKRTAyNDAsMjAyNS0wOC0zMSw2LDM4OSxVUEkKRTAyNDEsMjAyNS0wOS0wMSw2LDI0MyxDcmVkaXQgQ2FyZApFMDI0MiwyMDI1LTA5LTAyLDIsMTAxOCxVUEkKRTAyNDMsMjAyNS0wOS0wMywxLDEwMDAwLFVQSQpFMDI0NCwyMDI1LTA5LTAzLDMsMTY3LFVQSQpFMDI0NSwyMDI1LTA5LTAzLDgsMzM1LFVQSQpFMDI0NiwyMDI1LTA5LTA1LDQsNTc1LFVQSQpFMDI0NywyMDI1LTA5LTA2LDYsMzM5LENyZWRpdCBDYXJkCkUwMjQ4LDIwMjUtMDktMDYsOCwzOTQsVVBJCkUwMjQ5LDIwMjUtMDktMDcsMywxNTgsQ2FzaApFMDI1MCwyMDI1LTA5LTA4LDIsODU4LFVQSQpFMDI1MSwyMDI1LTA5LTExLDYsMzk0LFVQSQpFMDI1MiwyMDI1LTA5LTEyLDQsNTkwLFVQSQpFMDI1MywyMDI1LTA5LTEzLDMsMjI2LFVQSQpFMDI1NCwyMDI1LTA5LTEzLDYsMzQ4LENyZWRpdCBDYXJkCkUwMjU1LDIwMjUtMDktMTQsMiw2OTUsVVBJCkUwMjU2LDIwMjUtMDktMTQsMywxMjgsQ2FzaApFMDI1NywyMDI1LTA5LTE3LDUsMTIwMCxVUEkKRTAyNTgsMjAyNS0wOS0xOCw2LDM3NixDcmVkaXQgQ2FyZApFMDI1OSwyMDI1LTA5LTE4LDcsODgwLENyZWRpdCBDYXJkCkUwMjYwLDIwMjUtMDktMTksMywxOTUsVVBJCkUwMjYxLDIwMjUtMDktMjAsMiwxMDIwLFVQSQpFMDI2MiwyMDI1LTA5LTIwLDQsNzM1LFVQSQpFMDI2MywyMDI1LTA5LTIzLDMsMjA2LFVQSQpFMDI2NCwyMDI1LTA5LTI0LDMsMTMxLFVQSQpFMDI2NSwyMDI1LTA5LTI1LDMsMTkxLENhc2gKRTAyNjYsMjAyNS0wOS0yNiwyLDcwOSxVUEkKRTAyNjcsMjAyNS0wOS0yNiwzLDE2MCxDYXNoCkUwMjY4LDIwMjUtMDktMjcsNyw3MjAsQ3JlZGl0IENhcmQKRTAyNjksMjAyNS0wOS0yOCwzLDEzOCxVUEkKRTAyNzAsMjAyNS0wOS0yOSw4LDI3MSxVUEkKRTAyNzEsMjAyNS0xMC0wMiwyLDEwNTYsVVBJCkUwMjcyLDIwMjUtMTAtMDIsMywxODcsQ2FzaApFMDI3MywyMDI1LTEwLTAzLDEsMTAwMDAsVVBJCkUwMjc0LDIwMjUtMTAtMDMsNiw0MTksVVBJCkUwMjc1LDIwMjUtMTAtMDUsMywyMDEsVVBJCkUwMjc2LDIwMjUtMTAtMDUsNCw2MTMsVVBJCkUwMjc3LDIwMjUtMTAtMDUsNywxNTg2LENyZWRpdCBDYXJkCkUwMjc4LDIwMjUtMTAtMDYsNiw1MTUsQ3JlZGl0IENhcmQKRTAyNzksMjAyNS0xMC0wNiw4LDc4MSxDcmVkaXQgQ2FyZApFMDI4MCwyMDI1LTEwLTA4LDIsNjQ0LFVQSQpFMDI4MSwyMDI1LTEwLTA5LDMsMTk0LFVQSQpFMDI4MiwyMDI1LTEwLTEyLDQsNjQyLFVQSQpFMDI4MywyMDI1LTEwLTEzLDYsMzU1LENyZWRpdCBDYXJkCkUwMjg0LDIwMjUtMTAtMTQsMiw4NjEsQ3JlZGl0IENhcmQKRTAyODUsMjAyNS0xMC0xNSwzLDE2NyxDYXNoCkUwMjg2LDIwMjUtMTAtMTUsNiwzMTcsVVBJCkUwMjg3LDIwMjUtMTAtMTcsMywyMjEsQ2FzaApFMDI4OCwyMDI1LTEwLTE3LDUsNjAwLFVQSQpFMDI4OSwyMDI1LTEwLTE4LDYsMjk0LENhc2gKRTAyOTAsMjAyNS0xMC0xOCw3LDE0MTgsQ3JlZGl0IENhcmQKRTAyOTEsMjAyNS0xMC0yMCwyLDk4NixVUEkKRTAyOTIsMjAyNS0xMC0yMCwzLDE5MixVUEkKRTAyOTMsMjAyNS0xMC0yMCw0LDY0NSxEZWJpdCBDYXJkCkUwMjk0LDIwMjUtMTAtMjEsNywxMTcwLENyZWRpdCBDYXJkCkUwMjk1LDIwMjUtMTAtMjIsMywyMDQsVVBJCkUwMjk2LDIwMjUtMTAtMjIsOCw0ODEsQ3JlZGl0IENhcmQKRTAyOTcsMjAyNS0xMC0yMywzLDExNixVUEkKRTAyOTgsMjAyNS0xMC0yNSwzLDEzOCxVUEkKRTAyOTksMjAyNS0xMC0yNiwyLDg1MyxVUEkKRTAzMDAsMjAyNS0xMC0yNiw3LDEzMjYsQ3JlZGl0IENhcmQKRTAzMDEsMjAyNS0xMC0yNiw4LDUzOCxDcmVkaXQgQ2FyZApFMDMwMiwyMDI1LTEwLTI4LDMsMTgwLENhc2gKRTAzMDMsMjAyNS0xMS0wMiwyLDgwMSxVUEkKRTAzMDQsMjAyNS0xMS0wMiwzLDIxMSxVUEkKRTAzMDUsMjAyNS0xMS0wMywxLDEwMDAwLFVQSQpFMDMwNiwyMDI1LTExLTA0LDMsMTkyLFVQSQpFMDMwNywyMDI1LTExLTA1LDQsNTA2LFVQSQpFMDMwOCwyMDI1LTExLTA3LDMsMTU0LFVQSQpFMDMwOSwyMDI1LTExLTA4LDIsODk4LERlYml0IENhcmQKRTAzMTAsMjAyNS0xMS0wOCwzLDE2MixDYXNoCkUwMzExLDIwMjUtMTEtMDksOCwyNzAsVVBJCkUwMzEyLDIwMjUtMTEtMTIsMywxODksVVBJCkUwMzEzLDIwMjUtMTEtMTIsNCw2NzQsQ3JlZGl0IENhcmQKRTAzMTQsMjAyNS0xMS0xMiw2LDM0MCxVUEkKRTAzMTUsMjAyNS0xMS0xNCwyLDYyMCxVUEkKRTAzMTYsMjAyNS0xMS0xNCwzLDE4NyxDYXNoCkUwMzE3LDIwMjUtMTEtMTYsNiwyNjcsQ3JlZGl0IENhcmQKRTAzMTgsMjAyNS0xMS0xOCw3LDg1NSxDcmVkaXQgQ2FyZApFMDMxOSwyMDI1LTExLTE4LDgsMzg3LENyZWRpdCBDYXJkCkUwMzIwLDIwMjUtMTEtMTksNiw0NDgsQ3JlZGl0IENhcmQKRTAzMjEsMjAyNS0xMS0yMCwyLDYyMCxVUEkKRTAzMjIsMjAyNS0xMS0yMCw0LDcyMCxDcmVkaXQgQ2FyZApFMDMyMywyMDI1LTExLTIzLDMsMTU5LFVQSQpFMDMyNCwyMDI1LTExLTI0LDMsMTE1LENhc2gKRTAzMjUsMjAyNS0xMS0yNCw2LDM4NCxDYXNoCkUwMzI2LDIwMjUtMTEtMjQsNyw4NDUsQ3JlZGl0IENhcmQKRTAzMjcsMjAyNS0xMS0yNiwyLDEwNjEsRGViaXQgQ2FyZApFMDMyOCwyMDI1LTExLTI4LDMsMTUxLFVQSQpFMDMyOSwyMDI1LTExLTI5LDgsMzQzLENyZWRpdCBDYXJkCkUwMzMwLDIwMjUtMTEtMzAsMywxODAsQ2FzaApFMDMzMSwyMDI1LTExLTMwLDYsMzYxLENyZWRpdCBDYXJkCkUwMzMyLDIwMjUtMTItMDIsMiwxMDQ3LERlYml0IENhcmQKRTAzMzMsMjAyNS0xMi0wMiwzLDIyOSxVUEkKRTAzMzQsMjAyNS0xMi0wMywxLDEwMDAwLFVQSQpFMDMzNSwyMDI1LTEyLTAzLDcsMTYyOCxDcmVkaXQgQ2FyZApFMDMzNiwyMDI1LTEyLTA1LDQsODQ3LFVQSQpFMDMzNywyMDI1LTEyLTA2LDYsNTc2LENyZWRpdCBDYXJkCkUwMzM4LDIwMjUtMTItMDcsOCw2NTIsQ2FzaApFMDMzOSwyMDI1LTEyLTA4LDIsNzY4LERlYml0IENhcmQKRTAzNDAsMjAyNS0xMi0wOCwzLDIzNCxVUEkKRTAzNDEsMjAyNS0xMi0xMSwzLDEyOSxVUEkKRTAzNDIsMjAyNS0xMi0xMiw0LDYyNyxVUEkKRTAzNDMsMjAyNS0xMi0xMiw2LDQ0MyxDcmVkaXQgQ2FyZApFMDM0NCwyMDI1LTEyLTE0LDIsNjQ0LFVQSQpFMDM0NSwyMDI1LTEyLTE2LDgsNzE2LENyZWRpdCBDYXJkCkUwMzQ2LDIwMjUtMTItMTcsNSwxMjAwLENhc2gKRTAzNDcsMjAyNS0xMi0xNyw2LDUxNixDcmVkaXQgQ2FyZApFMDM0OCwyMDI1LTEyLTE4LDMsMTgzLFVQSQpFMDM0OSwyMDI1LTEyLTE5LDMsMjE1LFVQSQpFMDM1MCwyMDI1LTEyLTIwLDIsNjU1LFVQSQpFMDM1MSwyMDI1LTEyLTIwLDMsMTQ1LFVQSQpFMDM1MiwyMDI1LTEyLTIwLDQsNjI2LENyZWRpdCBDYXJkCkUwMzUzLDIwMjUtMTItMjAsNiwzMDUsQ2FzaApFMDM1NCwyMDI1LTEyLTIwLDgsOTgxLENhc2gKRTAzNTUsMjAyNS0xMi0yMSwzLDE4NixVUEkKRTAzNTYsMjAyNS0xMi0yMyw3LDE1MjcsQ3JlZGl0IENhcmQKRTAzNTcsMjAyNS0xMi0yNCw2LDM2MCxEZWJpdCBDYXJkCkUwMzU4LDIwMjUtMTItMjYsMiwxMDg2LENhc2gKRTAzNTksMjAyNS0xMi0yNiwzLDEyMSxVUEkKRTAzNjAsMjAyNS0xMi0yNywzLDEyMixDYXNoCkUwMzYxLDIwMjUtMTItMjksNywxODQ1LERlYml0IENhcmQKRTAzNjIsMjAyNS0xMi0yOSw4LDExNTEsQ2FzaApFMDM2MywyMDI1LTEyLTMwLDMsMjM2LFVQSQo=\", BinaryEncoding.Base64), [Delimiter=\",\", Columns=5, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Sample = Table.PromoteHeaders(SampleCsv, [PromoteAllScalars=true]),",
+                "    Source = if SourceMode = \"Sample\" then Sample",
+                "        else if SourceMode = \"Excel\" then Excel.Workbook(File.Contents(ExcelPath), null, true){[Item=\"Expenses\", Kind=\"Table\"]}[Data]",
+                "        else if SourceMode = \"SQLServer\" then Sql.Database(SQLServer, SQLDatabase){[Schema=\"dbo\", Item=\"vw_Expenses\"]}[Data]",
+                "        else error \"SourceMode must be Sample, Excel, or SQLServer.\",",
+                "    Selected = Table.SelectColumns(Source, {\"ExpenseID\", \"ExpenseDate\", \"CategoryID\", \"AmountINR\", \"PaymentMethod\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"ExpenseID\", type text}, {\"ExpenseDate\", type date}, {\"CategoryID\", Int64.Type}, {\"AmountINR\", Currency.Type}, {\"PaymentMethod\", type text}}, \"en-US\"),",
+                "    RequiredValues = if Table.RowCount(Table.SelectRows(Typed, each [ExpenseID] = null or Text.Trim([ExpenseID]) = \"\" or [ExpenseDate] = null or [CategoryID] = null or [AmountINR] = null or [AmountINR] <= 0)) > 0 then error \"Expenses: IDs, dates and categories are required; expense amounts must be positive.\" else Typed,",
+                "    UniqueIDs = if Table.RowCount(Table.Distinct(RequiredValues, {\"ExpenseID\"})) <> Table.RowCount(RequiredValues) then error \"Expenses: ExpenseID must be unique.\" else RequiredValues,",
+                "    ValidCategories = if not List.IsEmpty(List.Difference(List.Distinct(UniqueIDs[CategoryID]), DimCategory[CategoryID])) then error \"Expenses: a CategoryID is missing from Categories.\" else UniqueIDs,",
+                "    ValidPayments = if Table.RowCount(Table.SelectRows(ValidCategories, each not List.Contains({\"UPI\", \"Credit Card\", \"Debit Card\", \"Cash\"}, [PaymentMethod]))) > 0 then error \"Expenses: PaymentMethod must be UPI, Credit Card, Debit Card, or Cash.\" else ValidCategories,",
+                "    Validated = Table.AddColumn(ValidPayments, \"MonthStart\", each Date.StartOfMonth([ExpenseDate]), type date)",
+                "in",
+                "    Validated"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Income",
+            "expression": "CALCULATE(SUM(Income[IncomeINR]), REMOVEFILTERS(DimCategory))",
+            "lineageTag": "08cc84ee-01c0-517f-a6a8-5243938dadab",
+            "displayFolder": "Overview",
+            "description": "Net income for selected months, independent of expense category selection.",
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Total Expenses",
+            "expression": "COALESCE(SUM(Expenses[AmountINR]), 0)",
+            "lineageTag": "b24c1f0b-66fa-54e5-8286-999f22ecb438",
+            "displayFolder": "Analysis",
+            "description": "Recorded spending in the current month and expense category context.",
+       
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Overview Expenses",
+            "expression": "CALCULATE([Total Expenses], REMOVEFILTERS(DimCategory), REMOVEFILTERS(Expenses[PaymentMethod]))",
+            "lineageTag": "5e01b9f4-09f7-5e6b-b666-65741631d9c6",
+            "displayFolder": "Overview",
+            "description": "Spending across all categories and payment methods for selected months; used by main KPIs and savings calculations.",
+           
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Total Savings",
+            "expression": "VAR CashIncome = [Total Income]\nRETURN IF(ISBLANK(CashIncome), BLANK(), CashIncome - [Overview Expenses])",
+            "lineageTag": "70054ecb-975f-5eb6-a5d3-619a516265d0",
+            "displayFolder": "Overview",
+            "description": "Income minus recorded expenses: cash surplus for selected months. This is not an investment return or account balance.",
+           
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Saving Rate",
+            "expression": "DIVIDE([Total Savings], [Total Income])",
+            "lineageTag": "2a850627-29ff-5666-9afc-1de6ac953bab",
+            "displayFolder": "Overview",
+            "description": "Ratio of total savings to total income. Returns BLANK for zero or missing income, rather than averaging monthly percentages.",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Expense Rate",
+            "expression": "DIVIDE([Overview Expenses], [Total Income])",
+            "lineageTag": "4c38f584-a1a6-5c18-b372-472a58d6c6c9",
+            "displayFolder": "Insights",
+            "description": "Share of selected-period income spent. Returns BLANK for zero or missing income.",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Payment Share",
+            "expression": "DIVIDE([Total Expenses], CALCULATE([Total Expenses], REMOVEFILTERS(Expenses[PaymentMethod])))",
+            "lineageTag": "c16b5d77-563c-5848-b369-14a3b80c642d",
+            "displayFolder": "Analysis",
+            "description": "Payment method share of selected-period expense AMOUNT, not transaction count. Denominator preserves the month and expense category context.",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Allocated Savings",
+            "expression": "SUM(Savings[AmountINR])",
+            "lineageTag": "a5740c23-a4b0-5b1a-bbe7-73fffc4a8924",
+            "displayFolder": "Analysis",
+            "description": "Recorded illustrative savings allocation in current month/category context. Monthly source allocations reconcile to income less expenses.",
+           
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Max Monthly Expenses",
+            "expression": "MAXX(VALUES(DimMonth[MonthStart]), CALCULATE([Overview Expenses]))",
+            "lineageTag": "7ccaae7a-0630-5acd-9876-3d5a0c596b8f",
+            "displayFolder": "Insights",
+            "description": "Highest monthly expense total among selected months.",
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Max Expense Months",
+            "expression": "VAR MonthAmounts = ADDCOLUMNS(VALUES(DimMonth[MonthStart]), \"@Amount\", CALCULATE([Overview Expenses]))\nVAR Peak = MAXX(MonthAmounts, [@Amount])\nRETURN IF(ISBLANK(Peak), \"No expense data\", CONCATENATEX(FILTER(MonthAmounts, [@Amount] = Peak), FORMAT(DimMonth[MonthStart], \"MMMM\"), \" & \", DimMonth[MonthStart], ASC))",
+            "lineageTag": "4933d955-c573-588e-b243-2b0197b25cd1",
+            "displayFolder": "Insights",
+            "description": "Every month tied for the highest expense total, in chronological order."
+          },
+          {
+            "name": "Max Monthly Savings",
+            "expression": "MAXX(VALUES(DimMonth[MonthStart]), CALCULATE([Total Savings]))",
+            "lineageTag": "87b26c40-ad9b-5829-afa6-2ab626de93c7",
+            "displayFolder": "Insights",
+            "description": "Highest monthly cash surplus among selected months.",
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            }
+          },
+          {
+            "name": "Max Savings Months",
+            "expression": "VAR MonthAmounts = ADDCOLUMNS(VALUES(DimMonth[MonthStart]), \"@Amount\", CALCULATE([Total Savings]))\nVAR Peak = MAXX(MonthAmounts, [@Amount])\nRETURN IF(ISBLANK(Peak), \"No savings data\", CONCATENATEX(FILTER(MonthAmounts, [@Amount] = Peak), FORMAT(DimMonth[MonthStart], \"MMMM\"), \" & \", DimMonth[MonthStart], ASC))",
+            "lineageTag": "8a7084d9-6f4a-5e70-a1c8-8924c2ca83bc",
+            "displayFolder": "Insights",
+            "description": "Every month tied for the highest cash surplus, in chronological order."
+          },
+          {
+            "name": "Period Label",
+            "expression": "VAR MonthsSelected = COUNTROWS(VALUES(DimMonth[MonthStart]))\nRETURN IF(NOT ISFILTERED(DimMonth[MonthLabel]), \"JAN–DEC 2025\", IF(MonthsSelected = 1, UPPER(SELECTEDVALUE(DimMonth[MonthLabel])), FORMAT(MonthsSelected, \"0\") & \" MONTHS SELECTED\"))",
+            "lineageTag": "640620e4-1741-5ddf-808f-47e7c04cfaf2",
+            "displayFolder": "Insights",
+            "description": "Current month selection; the report page is restricted to 2025."
+          },
+          {
+            "name": "Savings Reconciliation",
+            "expression": "CALCULATE([Allocated Savings], REMOVEFILTERS(Savings[SavingCategory])) - [Total Savings]",
+            "lineageTag": "69e6e545-7d85-5047-92ff-99a588339d18",
+            "displayFolder": "Validation",
+            "description": "Terminal review measure: zero means savings allocation equals cash surplus for the selected months.",
+           
+            "formatStringDefinition": {
+              "expression": "VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)\nRETURN IF(RoundedK = INT(RoundedK), \"\"\"₹\"\"0,.\"\"K\"\";\"\"-₹\"\"0,.\"\"K\"\";\"\"₹0K\"\"\", \"\"\"₹\"\"0,.0\"\"K\"\";\"\"-₹\"\"0,.0\"\"K\"\";\"\"₹0K\"\"\")"
+            },
+            "isHidden": true
+          }
+        ]
+      },
+      {
+        "name": "Income",
+        "description": "One net cash income amount per calendar month. Synthetic annual income is INR 400,000.",
+        "lineageTag": "7896a742-e169-5fde-a07a-6596470246cb",
+        "columns": [
+          {
+            "name": "MonthStart",
+            "dataType": "dateTime",
+            "sourceColumn": "MonthStart",
+            "summarizeBy": "none",
+            "lineageTag": "3bedebd6-18f3-5e87-aea6-bd3778f88a76",
+            "formatString": "dd MMM yyyy",
+            "isHidden": true
+          },
+          {
+            "name": "IncomeINR",
+            "dataType": "decimal",
+            "sourceColumn": "IncomeINR",
+            "summarizeBy": "none",
+            "lineageTag": "2c875523-2afe-5c41-837c-d5446b6f9f1f",
+            "formatString": "\"₹\"0,.0\"K\";\"-₹\"0,.0\"K\";\"₹0K\"",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Income",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    SampleCsv = Csv.Document(Binary.FromText(\"TW9udGhTdGFydCxJbmNvbWVJTlIKMjAyNS0wMS0wMSwzMzAwMAoyMDI1LTAyLTAxLDMzMDAwCjIwMjUtMDMtMDEsMzMwMDAKMjAyNS0wNC0wMSwzMzAwMAoyMDI1LTA1LTAxLDMzMDAwCjIwMjUtMDYtMDEsMzMwMDAKMjAyNS0wNy0wMSwzMzAwMAoyMDI1LTA4LTAxLDMzMDAwCjIwMjUtMDktMDEsMzMwMDAKMjAyNS0xMC0wMSwzMzAwMAoyMDI1LTExLTAxLDMzMDAwCjIwMjUtMTItMDEsMzcwMDAK\", BinaryEncoding.Base64), [Delimiter=\",\", Columns=2, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Sample = Table.PromoteHeaders(SampleCsv, [PromoteAllScalars=true]),",
+                "    Source = if SourceMode = \"Sample\" then Sample",
+                "        else if SourceMode = \"Excel\" then Excel.Workbook(File.Contents(ExcelPath), null, true){[Item=\"Income\", Kind=\"Table\"]}[Data]",
+                "        else if SourceMode = \"SQLServer\" then Sql.Database(SQLServer, SQLDatabase){[Schema=\"dbo\", Item=\"vw_Income\"]}[Data]",
+                "        else error \"SourceMode must be Sample, Excel, or SQLServer.\",",
+                "    Selected = Table.SelectColumns(Source, {\"MonthStart\", \"IncomeINR\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"MonthStart\", type date}, {\"IncomeINR\", Currency.Type}}, \"en-US\"),",
+                "    RequiredValues = if Table.RowCount(Table.SelectRows(Typed, each [MonthStart] = null or [IncomeINR] = null or [IncomeINR] < 0)) > 0 then error \"Income: month and nonnegative income are required.\" else Typed,",
+                "    MonthStarts = if Table.RowCount(Table.SelectRows(RequiredValues, each [MonthStart] <> Date.StartOfMonth([MonthStart]))) > 0 then error \"Income: MonthStart must be the first day of its month.\" else RequiredValues,",
+                "    UniqueMonths = if Table.RowCount(Table.Distinct(MonthStarts, {\"MonthStart\"})) <> Table.RowCount(MonthStarts) then error \"Income: only one row per month is allowed.\" else MonthStarts,",
+                "    Validated = if not List.IsEmpty(List.Difference(List.Distinct(Expenses[MonthStart]), UniqueMonths[MonthStart])) then error \"Income: every expense month needs an income row; use zero for known zero income.\" else UniqueMonths",
+                "in",
+                "    Validated"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Savings",
+        "description": "Illustrative allocation of monthly cash surplus across savings categories, not investment performance or advice. Each month sums to income less expenses.",
+        "lineageTag": "e426dd35-cb35-5c63-8b45-e14d57cfda4c",
+        "columns": [
+          {
+            "name": "MonthStart",
+            "dataType": "dateTime",
+            "sourceColumn": "MonthStart",
+            "summarizeBy": "none",
+            "lineageTag": "280ceee3-dd96-5580-be31-cbd1cb19de72",
+            "formatString": "dd MMM yyyy",
+            "isHidden": true
+          },
+          {
+            "name": "SavingCategory",
+            "dataType": "string",
+            "sourceColumn": "SavingCategory",
+            "summarizeBy": "none",
+            "lineageTag": "3336f349-435f-52d0-9ca6-006c969f8d9e"
+          },
+          {
+            "name": "AmountINR",
+            "dataType": "decimal",
+            "sourceColumn": "AmountINR",
+            "summarizeBy": "none",
+            "lineageTag": "694f208f-94b9-5fb0-9b94-79e4d19ad48b",
+            "formatString": "\"₹\"0,.0\"K\";\"-₹\"0,.0\"K\";\"₹0K\"",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Savings",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    SampleCsv = Csv.Document(Binary.FromText(\"TW9udGhTdGFydCxTYXZpbmdDYXRlZ29yeSxBbW91bnRJTlIKMjAyNS0wMS0wMSxFbWVyZ2VuY3kgRnVuZCw0NjAwCjIwMjUtMDEtMDEsTXV0dWFsIEZ1bmRzLDQwMjUKMjAyNS0wMS0wMSxGaXhlZCBEZXBvc2l0LDI4NzUKMjAyNS0wMi0wMSxFbWVyZ2VuY3kgRnVuZCw0NzIwCjIwMjUtMDItMDEsTXV0dWFsIEZ1bmRzLDQxMzAKMjAyNS0wMi0wMSxGaXhlZCBEZXBvc2l0LDI5NTAKMjAyNS0wMy0wMSxFbWVyZ2VuY3kgRnVuZCwzOTYwCjIwMjUtMDMtMDEsTXV0dWFsIEZ1bmRzLDM0NjUKMjAyNS0wMy0wMSxGaXhlZCBEZXBvc2l0LDI0NzUKMjAyNS0wNC0wMSxFbWVyZ2VuY3kgRnVuZCw0MTIwCjIwMjUtMDQtMDEsTXV0dWFsIEZ1bmRzLDM2MDUKMjAyNS0wNC0wMSxGaXhlZCBEZXBvc2l0LDI1NzUKMjAyNS0wNS0wMSxFbWVyZ2VuY3kgRnVuZCwzNjgwCjIwMjUtMDUtMDEsTXV0dWFsIEZ1bmRzLDMyMjAKMjAyNS0wNS0wMSxGaXhlZCBEZXBvc2l0LDIzMDAKMjAyNS0wNi0wMSxFbWVyZ2VuY3kgRnVuZCwzNTYwCjIwMjUtMDYtMDEsTXV0dWFsIEZ1bmRzLDMxMTUKMjAyNS0wNi0wMSxGaXhlZCBEZXBvc2l0LDIyMjUKMjAyNS0wNy0wMSxFbWVyZ2VuY3kgRnVuZCwzNjAwCjIwMjUtMDctMDEsTXV0dWFsIEZ1bmRzLDMxNTAKMjAyNS0wNy0wMSxGaXhlZCBEZXBvc2l0LDIyNTAKMjAyNS0wOC0wMSxFbWVyZ2VuY3kgRnVuZCwzNzIwCjIwMjUtMDgtMDEsTXV0dWFsIEZ1bmRzLDMyNTUKMjAyNS0wOC0wMSxGaXhlZCBEZXBvc2l0LDIzMjUKMjAyNS0wOS0wMSxFbWVyZ2VuY3kgRnVuZCwzODQwCjIwMjUtMDktMDEsTXV0dWFsIEZ1bmRzLDMzNjAKMjAyNS0wOS0wMSxGaXhlZCBEZXBvc2l0LDI0MDAKMjAyNS0xMC0wMSxFbWVyZ2VuY3kgRnVuZCwyMDQwCjIwMjUtMTAtMDEsTXV0dWFsIEZ1bmRzLDE3ODUKMjAyNS0xMC0wMSxGaXhlZCBEZXBvc2l0LDEyNzUKMjAyNS0xMS0wMSxFbWVyZ2VuY3kgRnVuZCw0MzYwCjIwMjUtMTEtMDEsTXV0dWFsIEZ1bmRzLDM4MTUKMjAyNS0xMS0wMSxGaXhlZCBEZXBvc2l0LDI3MjUKMjAyNS0xMi0wMSxFbWVyZ2VuY3kgRnVuZCwyODAwCjIwMjUtMTItMDEsTXV0dWFsIEZ1bmRzLDI0NTAKMjAyNS0xMi0wMSxGaXhlZCBEZXBvc2l0LDE3NTAK\", BinaryEncoding.Base64), [Delimiter=\",\", Columns=3, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Sample = Table.PromoteHeaders(SampleCsv, [PromoteAllScalars=true]),",
+                "    Source = if SourceMode = \"Sample\" then Sample",
+                "        else if SourceMode = \"Excel\" then Excel.Workbook(File.Contents(ExcelPath), null, true){[Item=\"Savings\", Kind=\"Table\"]}[Data]",
+                "        else if SourceMode = \"SQLServer\" then Sql.Database(SQLServer, SQLDatabase){[Schema=\"dbo\", Item=\"vw_Savings\"]}[Data]",
+                "        else error \"SourceMode must be Sample, Excel, or SQLServer.\",",
+                "    Selected = Table.SelectColumns(Source, {\"MonthStart\", \"SavingCategory\", \"AmountINR\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"MonthStart\", type date}, {\"SavingCategory\", type text}, {\"AmountINR\", Currency.Type}}, \"en-US\"),",
+                "    RequiredValues = if Table.RowCount(Table.SelectRows(Typed, each [MonthStart] = null or [SavingCategory] = null or Text.Trim([SavingCategory]) = \"\" or [AmountINR] = null or [AmountINR] < 0)) > 0 then error \"Savings: month, category and nonnegative allocation amounts are required.\" else Typed,",
+                "    MonthStarts = if Table.RowCount(Table.SelectRows(RequiredValues, each [MonthStart] <> Date.StartOfMonth([MonthStart]))) > 0 then error \"Savings: MonthStart must be the first day of its month.\" else RequiredValues,",
+                "    UniqueSavings = if Table.RowCount(Table.Distinct(MonthStarts, {\"MonthStart\", \"SavingCategory\"})) <> Table.RowCount(MonthStarts) then error \"Savings: each month/category combination must be unique.\" else MonthStarts,",
+                "    ValidMonths = if not List.IsEmpty(List.Difference(List.Distinct(UniqueSavings[MonthStart]), Income[MonthStart])) or not List.IsEmpty(List.Difference(Income[MonthStart], List.Distinct(UniqueSavings[MonthStart]))) then error \"Savings: provide allocations for every income month, and no other month.\" else UniqueSavings,",
+                "    ExpenseMonthly = Table.Group(Expenses, {\"MonthStart\"}, {{\"ExpensesINR\", each List.Sum([AmountINR]), Currency.Type}}),",
+                "    IncomeExpenseJoin = Table.NestedJoin(Income, {\"MonthStart\"}, ExpenseMonthly, {\"MonthStart\"}, \"ExpenseRows\", JoinKind.LeftOuter),",
+                "    IncomeExpenses = Table.ExpandTableColumn(IncomeExpenseJoin, \"ExpenseRows\", {\"ExpensesINR\"}, {\"ExpensesINR\"}),",
+                "    ZeroExpenses = Table.ReplaceValue(IncomeExpenses, null, 0, Replacer.ReplaceValue, {\"ExpensesINR\"}),",
+                "    ExpectedSavings = Table.AddColumn(ZeroExpenses, \"ExpectedINR\", each [IncomeINR] - [ExpensesINR], Currency.Type),",
+                "    AllocatedMonthly = Table.Group(ValidMonths, {\"MonthStart\"}, {{\"AllocatedINR\", each List.Sum([AmountINR]), Currency.Type}}),",
+                "    ReconcileJoin = Table.NestedJoin(ExpectedSavings, {\"MonthStart\"}, AllocatedMonthly, {\"MonthStart\"}, \"SavingRows\", JoinKind.LeftOuter),",
+                "    Reconcile = Table.ExpandTableColumn(ReconcileJoin, \"SavingRows\", {\"AllocatedINR\"}, {\"AllocatedINR\"}),",
+                "    Validated = if Table.RowCount(Table.SelectRows(Reconcile, each [AllocatedINR] = null or Number.Abs([AllocatedINR] - [ExpectedINR]) > 0.005)) > 0 then error \"Savings: monthly category allocations must equal income minus expenses (to the nearest paisa).\" else ValidMonths",
+                "in",
+                "    Validated"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimMonth",
+        "description": "Calendar-month dimension shared by income, expenses and savings. The report page is fixed to 2025.",
+        "lineageTag": "ccd1eb45-9346-585b-987a-788e8f847a92",
+        "columns": [
+          {
+            "name": "MonthStart",
+            "dataType": "dateTime",
+            "sourceColumn": "MonthStart",
+            "summarizeBy": "none",
+            "lineageTag": "ac77cf85-484c-5459-89d6-8fc453231752",
+            "isKey": true,
+            "isHidden": true,
+            "formatString": "MMM yyyy"
+          },
+          {
+            "name": "MonthLabel",
+            "dataType": "string",
+            "sourceColumn": "MonthLabel",
+            "summarizeBy": "none",
+            "lineageTag": "eb087110-a29d-5510-a59b-451fb5629944",
+            "sortByColumn": "MonthStart"
+          },
+          {
+            "name": "MonthNumber",
+            "dataType": "int64",
+            "sourceColumn": "MonthNumber",
+            "summarizeBy": "none",
+            "lineageTag": "dd12e365-c059-55ae-b0e4-dc3206d8c42a",
+            "isHidden": true,
+            "formatString": "0"
+          },
+          {
+            "name": "Year",
+            "dataType": "int64",
+            "sourceColumn": "Year",
+            "summarizeBy": "none",
+            "lineageTag": "a018fbf8-a39c-5094-941f-e6a317c92a79",
+            "isHidden": true,
+            "formatString": "0"
+          },
+          {
+            "name": "MonthShort",
+            "dataType": "string",
+            "sourceColumn": "MonthShort",
+            "summarizeBy": "none",
+            "lineageTag": "a04bb545-198e-5fe9-94a1-5a122a6f4072",
+            "sortByColumn": "MonthNumber"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimMonth",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    FactDates = List.RemoveNulls(List.Combine({Expenses[MonthStart], Income[MonthStart], Savings[MonthStart]})),",
+                "    StartMonth = if List.IsEmpty(FactDates) then error \"At least one source month is required.\" else List.Min(FactDates),",
+                "    EndMonth = List.Max(FactDates),",
+                "    MonthList = List.Generate(() => StartMonth, each _ <= EndMonth, each Date.AddMonths(_, 1)),",
+                "    Base = Table.FromList(MonthList, Splitter.SplitByNothing(), {\"MonthStart\"}),",
+                "    WithLabel = Table.AddColumn(Base, \"MonthLabel\", each Date.ToText([MonthStart], \"MMM yyyy\", \"en-US\"), type text),",
+                "    WithNumber = Table.AddColumn(WithLabel, \"MonthNumber\", each Date.Month([MonthStart]), Int64.Type),",
+                "    WithYear = Table.AddColumn(WithNumber, \"Year\", each Date.Year([MonthStart]), Int64.Type),",
+                "    Source = if SourceMode = \"SQLServer\" then Sql.Database(SQLServer, SQLDatabase){[Schema=\"dbo\", Item=\"vw_Months\"]}[Data] else WithYear,",
+                "    Selected = Table.SelectColumns(Source, {\"MonthStart\", \"MonthLabel\", \"MonthNumber\", \"Year\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"MonthStart\", type date}, {\"MonthLabel\", type text}, {\"MonthNumber\", Int64.Type}, {\"Year\", Int64.Type}}, \"en-US\"),",
+                "    WithShortName = Table.AddColumn(Typed, \"MonthShort\", each Date.ToText([MonthStart], \"MMM\", \"en-US\"), type text),",
+                "    Sorted = Table.Sort(WithShortName, {{\"MonthStart\", Order.Ascending}})",
+                "in",
+                "    Sorted"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "c636e3c1-2974-5e6c-a3ea-ba725a7ac170",
+        "fromTable": "Expenses",
+        "fromColumn": "MonthStart",
+        "toTable": "DimMonth",
+        "toColumn": "MonthStart",
+        "crossFilteringBehavior": "oneDirection",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "isActive": true
+      },
+      {
+        "name": "76cbe4d0-b3a0-52d3-938d-3afb501ba130",
+        "fromTable": "Income",
+        "fromColumn": "MonthStart",
+        "toTable": "DimMonth",
+        "toColumn": "MonthStart",
+        "crossFilteringBehavior": "oneDirection",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "isActive": true
+      },
+      {
+        "name": "1ba29ada-e44e-5bde-a738-29cbe1bdc15a",
+        "fromTable": "Savings",
+        "fromColumn": "MonthStart",
+        "toTable": "DimMonth",
+        "toColumn": "MonthStart",
+        "crossFilteringBehavior": "oneDirection",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "isActive": true
+      },
+      {
+        "name": "80330532-2a3d-535e-8afe-efe1dd06ee13",
+        "fromTable": "Expenses",
+        "fromColumn": "CategoryID",
+        "toTable": "DimCategory",
+        "toColumn": "CategoryID",
+        "crossFilteringBehavior": "oneDirection",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "isActive": true
+      }
+    ],
+    "expressions": [
+      {
+        "name": "SourceMode",
+        "kind": "m",
+        "description": "Sample uses bundled synthetic data. Excel reads named tables; SQLServer reads reporting views. Refresh after changing.",
+        "expression": "\"Sample\" meta [IsParameterQuery=true, IsParameterQueryRequired=true, Type=\"Text\", List={\"Sample\", \"Excel\", \"SQLServer\"}, DefaultValue=\"Sample\"]"
+      },
+      {
+        "name": "ExcelPath",
+        "kind": "m",
+        "description": "Absolute path to workbook containing Expenses, Income, Categories and Savings tables.",
+        "expression": "\"C:\\Personal-Expense-Analytics\\data\\Personal_Expenses_2025.xlsx\" meta [IsParameterQuery=true, IsParameterQueryRequired=true, Type=\"Text\"]"
+      },
+      {
+        "name": "SQLServer",
+        "kind": "m",
+        "description": "SQL Server 2022 instance name used by SQLServer mode.",
+        "expression": "\"localhost\" meta [IsParameterQuery=true, IsParameterQueryRequired=true, Type=\"Text\"]"
+      },
+      {
+        "name": "SQLDatabase",
+        "kind": "m",
+        "description": "Database containing the supplied dbo.vw_* reporting views.",
+        "expression": "\"PersonalFinance2025\" meta [IsParameterQuery=true, IsParameterQueryRequired=true, Type=\"Text\"]"
+      }
+    ]
+  }
+}

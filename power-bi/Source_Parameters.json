@@ -1,0 +1,26 @@
+{
+  "SourceMode": {
+    "default": "Sample",
+    "choices": [
+      "Sample",
+      "Excel",
+      "SQLServer"
+    ]
+  },
+  "ExcelPath": "C:\\Personal-Expense-Analytics\\data\\Personal_Expenses_2025.xlsx",
+  "SQLServer": "localhost",
+  "SQLDatabase": "PersonalFinance2025",
+  "ExcelTables": [
+    "Expenses",
+    "Income",
+    "Categories",
+    "Savings"
+  ],
+  "SQLViews": [
+    "dbo.vw_Expenses",
+    "dbo.vw_Income",
+    "dbo.vw_Categories",
+    "dbo.vw_Savings",
+    "dbo.vw_Months"
+  ]
+}

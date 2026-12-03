@@ -1,0 +1,98 @@
+{
+  "name": "Personal_Expenses_Theme.json",
+  "dataColors": [
+    "#129BDE",
+    "#8B5CF6",
+    "#19A886",
+    "#F2A541",
+    "#8C55D9",
+    "#DA53B5",
+    "#F08375",
+    "#70C5DE"
+  ],
+  "background": "#F4F7FC",
+  "foreground": "#172B4D",
+  "foregroundNeutralSecondary": "#65758B",
+  "backgroundLight": "#F8FAFD",
+  "backgroundNeutral": "#FFFFFF",
+  "tableAccent": "#129BDE",
+  "good": "#19A886",
+  "neutral": "#F2A541",
+  "bad": "#E66F78",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#172B4D"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#172B4D"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 26,
+      "color": "#172B4D"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#172B4D"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#DCE4EF"
+              }
+            },
+            "radius": 16,
+            "width": 1
+          }
+        ],
+        "title": [
+          {
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 12,
+            "fontColor": {
+              "solid": {
+                "color": "#172B4D"
+              }
+            },
+            "alignment": "center"
+          }
+        ],
+        "padding": [
+          {
+            "top": 12,
+            "bottom": 12,
+            "left": 12,
+            "right": 12
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  }
+}

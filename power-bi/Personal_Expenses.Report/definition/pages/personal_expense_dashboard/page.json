@@ -1,0 +1,537 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "personal_expense_dashboard",
+  "displayName": "Personal Expense Dashboard",
+  "displayOption": "FitToPage",
+  "width": 1440,
+  "height": 1000,
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "fixed_year_2025",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "DimMonth"
+              }
+            },
+            "Property": "Year"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "m",
+              "Entity": "DimMonth",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "m"
+                          }
+                        },
+                        "Property": "Year"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "2025L"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F4F7FC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0L"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F4F7FC'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0L"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "month_slicer",
+      "target": "kpi_income",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "kpi_expenses",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "kpi_savings",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "kpi_rate",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "monthly_income_expenses",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "monthly_expenses_savings",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "expense_category",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "saving_category",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "max_expenses",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "max_expense_months",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "max_savings",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "max_savings_months",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "expense_rate",
+      "type": "DataFilter"
+    },
+    {
+      "source": "month_slicer",
+      "target": "payment_usage",
+      "type": "DataFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "kpi_income",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "kpi_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "kpi_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "kpi_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "monthly_expenses_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "expense_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "saving_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "month_slicer",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "max_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "max_expense_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "max_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "max_savings_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "expense_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_income_expenses",
+      "target": "payment_usage",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "kpi_income",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "kpi_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "kpi_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "kpi_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "monthly_income_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "expense_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "saving_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "month_slicer",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "max_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "max_expense_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "max_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "max_savings_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "expense_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "monthly_expenses_savings",
+      "target": "payment_usage",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "kpi_income",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "kpi_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "kpi_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "kpi_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "monthly_income_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "monthly_expenses_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "saving_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "month_slicer",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "max_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "max_expense_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "max_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "max_savings_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "expense_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "expense_category",
+      "target": "payment_usage",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "kpi_income",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "kpi_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "kpi_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "kpi_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "monthly_income_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "monthly_expenses_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "expense_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "month_slicer",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "max_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "max_expense_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "max_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "max_savings_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "expense_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "saving_category",
+      "target": "payment_usage",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "kpi_income",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "kpi_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "kpi_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "kpi_rate",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "monthly_income_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "monthly_expenses_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "expense_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "saving_category",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "month_slicer",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "max_expenses",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "max_expense_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "max_savings",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "max_savings_months",
+      "type": "NoFilter"
+    },
+    {
+      "source": "payment_usage",
+      "target": "expense_rate",
+      "type": "NoFilter"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+// Personal Expense Dashboard 2025 — individual model measure definitions.
+// This is a reference file, not one executable DAX query.
+// Total Savings means cash surplus. Savings category amounts are synthetic allocations.
+// Currency measures retain exact INR numeric values; their dynamic format strings display K.
+
+// Net income for selected months, independent of expense category selection.
+Total Income =
+CALCULATE(SUM(Income[IncomeINR]), REMOVEFILTERS(DimCategory))
+
+// Dynamic format string for Total Income:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Recorded spending in the current month and expense category context.
+Total Expenses =
+COALESCE(SUM(Expenses[AmountINR]), 0)
+
+// Dynamic format string for Total Expenses:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Spending across all categories and payment methods for selected months; used by main KPIs and savings calculations.
+Overview Expenses =
+CALCULATE([Total Expenses], REMOVEFILTERS(DimCategory), REMOVEFILTERS(Expenses[PaymentMethod]))
+
+// Dynamic format string for Overview Expenses:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Income minus recorded expenses: cash surplus for selected months. This is not an investment return or account balance.
+Total Savings =
+VAR CashIncome = [Total Income]
+RETURN IF(ISBLANK(CashIncome), BLANK(), CashIncome - [Overview Expenses])
+
+// Dynamic format string for Total Savings:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Ratio of total savings to total income. Returns BLANK for zero or missing income, rather than averaging monthly percentages.
+Saving Rate =
+DIVIDE([Total Savings], [Total Income])
+
+// Share of selected-period income spent. Returns BLANK for zero or missing income.
+Expense Rate =
+DIVIDE([Overview Expenses], [Total Income])
+
+// Payment method share of selected-period expense AMOUNT, not transaction count. Denominator preserves the month and expense category context.
+Payment Share =
+DIVIDE([Total Expenses], CALCULATE([Total Expenses], REMOVEFILTERS(Expenses[PaymentMethod])))
+
+// Recorded illustrative savings allocation in current month/category context. Monthly source allocations reconcile to income less expenses.
+Allocated Savings =
+SUM(Savings[AmountINR])
+
+// Dynamic format string for Allocated Savings:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Highest monthly expense total among selected months.
+Max Monthly Expenses =
+MAXX(VALUES(DimMonth[MonthStart]), CALCULATE([Overview Expenses]))
+
+// Dynamic format string for Max Monthly Expenses:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Every month tied for the highest expense total, in chronological order.
+Max Expense Months =
+VAR MonthAmounts = ADDCOLUMNS(VALUES(DimMonth[MonthStart]), "@Amount", CALCULATE([Overview Expenses]))
+VAR Peak = MAXX(MonthAmounts, [@Amount])
+RETURN IF(ISBLANK(Peak), "No expense data", CONCATENATEX(FILTER(MonthAmounts, [@Amount] = Peak), FORMAT(DimMonth[MonthStart], "MMMM"), " & ", DimMonth[MonthStart], ASC))
+
+// Highest monthly cash surplus among selected months.
+Max Monthly Savings =
+MAXX(VALUES(DimMonth[MonthStart]), CALCULATE([Total Savings]))
+
+// Dynamic format string for Max Monthly Savings:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
+
+// Every month tied for the highest cash surplus, in chronological order.
+Max Savings Months =
+VAR MonthAmounts = ADDCOLUMNS(VALUES(DimMonth[MonthStart]), "@Amount", CALCULATE([Total Savings]))
+VAR Peak = MAXX(MonthAmounts, [@Amount])
+RETURN IF(ISBLANK(Peak), "No savings data", CONCATENATEX(FILTER(MonthAmounts, [@Amount] = Peak), FORMAT(DimMonth[MonthStart], "MMMM"), " & ", DimMonth[MonthStart], ASC))
+
+// Current month selection; the report page is restricted to 2025.
+Period Label =
+VAR MonthsSelected = COUNTROWS(VALUES(DimMonth[MonthStart]))
+RETURN IF(NOT ISFILTERED(DimMonth[MonthLabel]), "JAN–DEC 2025", IF(MonthsSelected = 1, UPPER(SELECTEDVALUE(DimMonth[MonthLabel])), FORMAT(MonthsSelected, "0") & " MONTHS SELECTED"))
+
+// Terminal review measure: zero means savings allocation equals cash surplus for the selected months.
+Savings Reconciliation =
+CALCULATE([Allocated Savings], REMOVEFILTERS(Savings[SavingCategory])) - [Total Savings]
+
+// Dynamic format string for Savings Reconciliation:
+VAR RoundedK = ROUND(ABS(SELECTEDMEASURE()) / 1000, 1)
+RETURN IF(RoundedK = INT(RoundedK), """₹""0,.""K"";""-₹""0,.""K"";""₹0K""", """₹""0,.0""K"";""-₹""0,.0""K"";""₹0K""")
